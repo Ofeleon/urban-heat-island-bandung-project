@@ -43,12 +43,13 @@ Total **189.182 piksel**. Pola yang terlihat: semakin tinggi zona UHI, semakin r
 .
 ├── app.py                      # Dashboard Streamlit (MVP)
 ├── train_kmeans.py             # Pelatihan K-Means & pelabelan zona
-├── bandung_uhi_clustered.csv   # Dataset hasil klaster (input dashboard)
+├── bandung_uhi_clustered.zip   # Dataset hasil klaster (input dashboard)
+├── bandung_uhi_pixels_2023_2025.zip
 ├── requirements.txt            # Dependensi Python
 └── README.md
 ```
 
-> `train_kmeans.py` membaca `bandung_uhi_pixels_2023_2025.csv` (data mentah hasil ekspor GEE). File ini tidak disertakan di repositori; jika ingin melatih ulang, sediakan file tersebut di folder yang sama.
+> `train_kmeans.py` membaca `bandung_uhi_pixels_2023_2025.csv` (data mentah hasil ekspor GEE).
 
 ## 🚀 Cara Menjalankan
 
