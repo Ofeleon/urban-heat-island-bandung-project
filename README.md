@@ -1,4 +1,4 @@
-# USE uhi_clustered_bandung_code.js in Google Earth Engine
+### USE uhi_clustered_bandung_code.js in Google Earth Engine
 
 # 🌡️ Pemetaan Zona Kerentanan Urban Heat Island (UHI) Kota Bandung
 
