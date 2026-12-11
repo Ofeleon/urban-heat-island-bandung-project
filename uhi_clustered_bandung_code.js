@@ -59,7 +59,7 @@ var pct = composite.reduceRegion({
 var clippedBands = bands.map(function(b) {
   var p1 = ee.Number(pct.get(b + '_p1'));
   var p99 = ee.Number(pct.get(b + '_p99'));
-  return composite.select(b).clamp(p1, p99).rename(b + '_raw');
+  return composite.select(b).clamp(p1, p99).rename(b);
 });
 var imgClipped = ee.Image.cat(clippedBands);
 
@@ -75,9 +75,9 @@ var stats = imgClipped.reduceRegion({
 });
 
 var zBands = bands.map(function(b) {
-  var mean = ee.Number(stats.get(b + '_raw_mean'));
-  var std = ee.Number(stats.get(b + '_raw_stdDev'));
-  return imgClipped.select(b + '_raw').subtract(mean).divide(std).rename(b + '_z');
+  var mean = ee.Number(stats.get(b + '_mean'));
+  var std = ee.Number(stats.get(b + '_stdDev'));
+  return imgClipped.select(b).subtract(mean).divide(std).rename(b + '_z');
 });
 
 var finalImg = imgClipped
@@ -85,7 +85,7 @@ var finalImg = imgClipped
   .addBands(ee.Image.pixelLonLat());
 
 // 7. Pratinjau peta suhu permukaan di panel bawah
-Map.addLayer(finalImg.select('LST_raw'), {
+Map.addLayer(finalImg.select('LST'), {
   min: 24, max: 38,
   palette: ['blue', 'cyan', 'green', 'yellow', 'red']
 }, 'LST Kota Bandung (C)');
@@ -99,10 +99,13 @@ var samples = finalImg.sample({
 
 print('Total piksel valid diekspor:', samples.size());
 
+// Nama file & kolom disamakan dengan masukan train_kmeans.py
 Export.table.toDrive({
   collection: samples,
   description: 'Ekspor_Dataset_UHI_Bandung',
   folder: 'UHI_Bandung',
-  fileNamePrefix: 'dataset_uhi_bandung_2023_2025',
-  fileFormat: 'CSV'
+  fileNamePrefix: 'bandung_uhi_pixels_2023_2025',
+  fileFormat: 'CSV',
+  selectors: ['longitude', 'latitude', 'LST', 'NDVI', 'NDBI', 'MNDWI',
+              'LST_z', 'NDVI_z', 'NDBI_z', 'MNDWI_z']
 });
