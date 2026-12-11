@@ -1,5 +1,3 @@
-### USE uhi_clustered_bandung_code.js in Google Earth Engine
-
 # 🌡️ Pemetaan Zona Kerentanan Urban Heat Island (UHI) Kota Bandung
 
 Proyek **Artificial Intelligence (Assessment of Learning)** yang memetakan zona kerentanan *Urban Heat Island* di Kota Bandung menggunakan **K-Means Clustering** pada citra **Landsat 8/9 (2023–2025)**. Hasilnya ditampilkan dalam dashboard interaktif berbasis **Streamlit** (MVP).
@@ -14,7 +12,7 @@ Urban Heat Island (UHI) adalah fenomena ketika kawasan perkotaan memiliki suhu l
 
 ## 🧠 Metodologi
 
-1. **Pengumpulan data** — Citra Landsat 8/9 periode 2023–2025 diolah di Google Earth Engine (GEE) menjadi data tingkat piksel (resolusi 30 m).
+1. **Pengumpulan data** — Citra Landsat 8/9 Collection 2 Level-2 musim kemarau (Juni–September) 2023–2025 diolah di Google Earth Engine (GEE) menjadi data tingkat piksel (resolusi 30 m). Detail ada di bagian *Pengambilan Data dari GEE* di bawah.
 2. **Fitur** — Empat fitur yang distandarisasi (z-score):
 
    | Fitur | Keterangan |
@@ -43,15 +41,45 @@ Total **189.182 piksel**. Pola yang terlihat: semakin tinggi zona UHI, semakin r
 
 ```
 .
-├── app.py                      # Dashboard Streamlit (MVP)
-├── train_kmeans.py             # Pelatihan K-Means & pelabelan zona
-├── bandung_uhi_clustered.zip   # Dataset hasil klaster (input dashboard)
-├── bandung_uhi_pixels_2023_2025.zip
-├── requirements.txt            # Dependensi Python
+├── gee_export_uhi_bandung.js       # Skrip Google Earth Engine (pengambilan & ekspor data)
+├── app.py                          # Dashboard Streamlit (MVP)
+├── train_kmeans.py                 # Pelatihan K-Means & pelabelan zona
+├── bandung_uhi_pixels_2023_2025.csv  # Data mentah piksel hasil ekspor GEE (input training)
+├── bandung_uhi_clustered.csv       # Dataset hasil klaster (input dashboard)
+├── requirements.txt                # Dependensi Python
 └── README.md
 ```
 
-> `train_kmeans.py` membaca `bandung_uhi_pixels_2023_2025.csv` (data mentah hasil ekspor GEE).
+Dataset mentah berisi **189.182 piksel** dengan kolom `longitude`, `latitude`, `LST`, `NDVI`, `NDBI`, `MNDWI`, dan versi standarisasinya (`LST_z`, `NDVI_z`, `NDBI_z`, `MNDWI_z`). Dataset hasil klaster menambahkan kolom `cluster` dan `zona_uhi`.
+
+## 🛰️ Pengambilan Data dari GEE
+
+Data piksel diambil menggunakan skrip [`gee_export_uhi_bandung.js`](gee_export_uhi_bandung.js) di [Google Earth Engine Code Editor](https://code.earthengine.google.com/).
+
+**Alur pemrosesan skrip:**
+
+1. **Area studi** — Batas Kota Bandung dari dataset `FAO/GAUL_SIMPLIFIED_500m/2015/level2` (`ADM2_NAME = 'Kota Bandung'`).
+2. **Koleksi citra** — Gabungan `LANDSAT/LC08/C02/T1_L2` (Landsat 8) dan `LANDSAT/LC09/C02/T1_L2` (Landsat 9), bulan Juni–September periode 2023–2025, dengan `CLOUD_COVER < 30`.
+3. **Masking awan** — Band `QA_PIXEL` (dilated cloud, cirrus, cloud, cloud shadow, snow).
+4. **Penskalaan** — Reflektansi permukaan (`× 0.0000275 − 0.2`) dan suhu permukaan `ST_B10` (`× 0.00341802 + 149.0`, dikonversi ke °C).
+5. **Indeks spektral:**
+
+   | Indeks | Rumus (band Landsat 8/9 SR) |
+   |--------|-----------------------------|
+   | NDVI | `(B5 − B4) / (B5 + B4)` |
+   | NDBI | `(B6 − B5) / (B6 + B5)` |
+   | MNDWI | `(B3 − B6) / (B3 + B6)` |
+
+6. **Komposit median** dan pemotongan ke batas Kota Bandung.
+7. **Pemangkasan pencilan** pada persentil 1–99 untuk tiap fitur.
+8. **Standardisasi z-score** (`*_z`) untuk masukan K-Means.
+9. **Ekstraksi piksel 30 m** beserta koordinat (`longitude`, `latitude`) dan ekspor CSV ke Google Drive (folder `UHI_Bandung`) dengan 10 kolom di atas.
+
+**Cara menjalankan:**
+
+1. Buka Google Earth Engine Code Editor, tempel isi `gee_export_uhi_bandung.js`, lalu klik **Run**.
+2. Buka tab **Tasks**, jalankan task `Ekspor_Dataset_UHI_Bandung`, dan tunggu hingga selesai.
+3. Unduh CSV dari Google Drive (`UHI_Bandung/bandung_uhi_pixels_2023_2025.csv`) dan letakkan di folder yang sama dengan `train_kmeans.py`. Nama file dan kolom (`longitude`, `latitude`, `LST`, `NDVI`, `NDBI`, `MNDWI`, `LST_z`, `NDVI_z`, `NDBI_z`, `MNDWI_z`) sudah sesuai dengan masukan `train_kmeans.py`, sehingga tidak perlu penyesuaian manual.
 
 ## 🚀 Cara Menjalankan
 
@@ -89,7 +117,7 @@ Dashboard akan terbuka di `http://localhost:8501`.
 python train_kmeans.py
 ```
 
-Skrip ini menghasilkan ulang `bandung_uhi_clustered.csv`.
+Skrip membaca `bandung_uhi_pixels_2023_2025.csv` dan menghasilkan ulang `bandung_uhi_clustered.csv`. Karena `random_state=42`, hasilnya dapat direproduksi.
 
 ## 🖥️ Fitur Dashboard
 
@@ -108,21 +136,21 @@ Skrip ini menghasilkan ulang `bandung_uhi_clustered.csv`.
 
 ## 🛠️ Teknologi
 
-- Python 3
+- Python 3.9+
 - pandas, NumPy
 - scikit-learn (K-Means)
 - Streamlit
-- Google Earth Engine & Landsat 8/9 (pengolahan data)
+- Google Earth Engine (JavaScript API) & Landsat 8/9 Collection 2 Level-2 (pengolahan data)
 
 ## 👥 Tim
 
 | Nama | NIM |
 |------|-----|
-| _Muhammad Rizki Firdaus Ansory_ | _2902681954_ |
-| _Ofeleon Moreno_ | _2902568382_ |
-| _Muhammad Rafi Pratama_ | _2902722405_ |
+| Muhammad Rizki Firdaus Ansory | 2902681954 |
+| Ofeleon Moreno | 2902568382 |
+| Muhammad Rafi Pratama | 2902722405 |
 
-**Kelas:** LB75 · **Dosen:** _Dr. Ir. SELVI LUKMAN, S.T., M.T., IPM, ASEAN Eng_
+**Kelas:** LB75 · **Dosen:** Dr. Ir. Selvi Lukman, S.T., M.T., IPM, ASEAN Eng
 
 ## 📄 Lisensi
 
