@@ -1,3 +1,5 @@
+# USE uhi_clustered_bandung_code.js in Google Earth Engine
+
 # 🌡️ Pemetaan Zona Kerentanan Urban Heat Island (UHI) Kota Bandung
 
 Proyek **Artificial Intelligence (Assessment of Learning)** yang memetakan zona kerentanan *Urban Heat Island* di Kota Bandung menggunakan **K-Means Clustering** pada citra **Landsat 8/9 (2023–2025)**. Hasilnya ditampilkan dalam dashboard interaktif berbasis **Streamlit** (MVP).
